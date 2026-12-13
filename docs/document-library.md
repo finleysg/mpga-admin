@@ -79,26 +79,3 @@ Code: `apps/admin/src/lib/library/document-upload.ts` (logic) and
 
 The tournament **History** page on the public site lists winners from the tournament winner
 records. Uploading a results document doesn't change it; winners are entered separately.
-
-## Environments
-
-- Production: `S3_LIBRARY_BUCKET` and `S3_LIBRARY_REGION` must be set; the app refuses to serve
-  library files without them.
-- Development: without `S3_LIBRARY_BUCKET`, library files are stored on local disk
-  (`.library-storage`, or `LIBRARY_LOCAL_DIR`).
-- Integration tests for this area live in `apps/admin/src/lib/library/__tests__/` and need
-  `TEST_DATABASE_PORT` (see the README).
-
-## Key code
-
-| Area                                            | Location                                                                    |
-| ----------------------------------------------- | --------------------------------------------------------------------------- |
-| Schema                                          | `packages/database/src/schema/library.ts`                                   |
-| Library service (uploads, versions, reads)      | `apps/admin/src/lib/library/service.ts`                                     |
-| Admin actions (folders, moves, Trash, restrict) | `apps/admin/src/lib/library/admin.ts`                                       |
-| Publishing and re-publishing                    | `apps/admin/src/lib/library/publish.ts`                                     |
-| Upload new → library → publish                  | `apps/admin/src/lib/library/document-upload.ts`                             |
-| Folder access rules                             | `apps/admin/src/lib/library/access.ts`                                      |
-| One-time import of legacy documents             | `apps/admin/src/lib/library/import-documents.ts`, `/admin/import-documents` |
-| Library pages                                   | `apps/admin/src/app/(dashboard)/library/`                                   |
-| Document dialog file picker                     | `apps/admin/src/components/library/document-file-source.tsx`                |
