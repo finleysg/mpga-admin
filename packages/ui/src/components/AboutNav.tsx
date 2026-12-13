@@ -8,8 +8,6 @@ const navItems = [
 	{ label: "Executive Committee", href: "/about-us/executive-committee" },
 	{ label: "Past Presidents", href: "/about-us/past-presidents" },
 	{ label: "Ron Self", href: "/about-us/ron-self" },
-	{ label: "Clasen Cup", href: "/about-us/clasen-cup" },
-	{ label: "Al Wareham", href: "/about-us/al-wareham" },
 ]
 
 export function AboutNav() {
