@@ -234,6 +234,25 @@ export async function planImport(db: Database, storage: LibraryStorage): Promise
 
 // ---------- Import ----------
 
+/**
+ * Find or create each folder of `path` from the top level down and return the last one's id.
+ * Call under lockTree so two writers can't create the same folder.
+ */
+export async function ensureFolderPath(
+	tx: Tx,
+	viewer: Viewer,
+	path: readonly string[],
+	now: Date,
+	auditDetails: Record<string, unknown>,
+): Promise<number> {
+	let parentId: number | null = null
+	for (let i = 0; i < path.length; i++) {
+		parentId = await ensureFolder(tx, viewer, parentId, path[i]!, i + 1, now, auditDetails)
+	}
+	if (parentId === null) throw new Error("A folder path needs at least one folder.")
+	return parentId
+}
+
 /** Find a live folder by name under `parentId`, or create it. Caller holds the tree lock. */
 async function ensureFolder(
 	tx: Tx,
@@ -242,6 +261,7 @@ async function ensureFolder(
 	name: string,
 	depth: number,
 	now: Date,
+	auditDetails: Record<string, unknown>,
 ): Promise<number> {
 	const [existing] = await tx
 		.select({ id: libraryFolder.id })
@@ -267,7 +287,7 @@ async function ensureFolder(
 		action: "create",
 		entityType: "folder",
 		entityId: inserted.insertId,
-		details: { name, parentId, importedDocuments: true },
+		details: { name, parentId, ...auditDetails },
 		at: now,
 	})
 	return inserted.insertId
@@ -349,12 +369,8 @@ async function importOne(
 		if (linked) return null
 
 		await lockTree(tx)
-		let parentId: number | null = null
 		const path = folderPathFor(doc)
-		for (let i = 0; i < path.length; i++) {
-			parentId = await ensureFolder(tx, viewer, parentId, path[i]!, i + 1, now)
-		}
-		const folderId = parentId!
+		const folderId = await ensureFolderPath(tx, viewer, path, now, { importedDocuments: true })
 		await lockFolder(tx, folderId)
 		const siblings = (await liveFileNames(tx, folderId)).map((f) => f.name)
 		const wanted = fileNameFor(doc.title, ext)

@@ -10,8 +10,8 @@ import {
 	type DocumentDataFull,
 	saveDocument,
 	type SaveDocumentInput,
-	uploadDocumentFile,
 } from "@/lib/documents"
+import { uploadDocumentFileToLibrary } from "@/lib/library/upload-document-file"
 import { requireAuth } from "@/lib/require-auth"
 
 // ── List Match Play Documents ───────────────────────────────────────
@@ -133,28 +133,5 @@ export async function deleteMatchPlayDocumentAction(id: number): Promise<ActionR
 export async function uploadMatchPlayDocumentFileAction(
 	formData: FormData,
 ): Promise<ActionResult<{ file: string }>> {
-	const userId = await requireAuth()
-	if (!userId) {
-		return { success: false, error: "Unauthorized" }
-	}
-
-	const file = formData.get("file") as File | null
-	const documentId = formData.get("documentId") as string | null
-
-	if (!file || !documentId) {
-		return { success: false, error: "File and document ID are required" }
-	}
-
-	const docId = parseInt(documentId, 10)
-	if (isNaN(docId)) {
-		return { success: false, error: "Invalid document ID" }
-	}
-
-	try {
-		const key = await uploadDocumentFile(file, docId)
-		return { success: true, data: { file: key } }
-	} catch (error) {
-		console.error("Failed to upload document file:", error)
-		return { success: false, error: "Failed to upload file" }
-	}
+	return uploadDocumentFileToLibrary(formData)
 }

@@ -8,8 +8,8 @@ import {
 	type DocumentData,
 	saveDocument,
 	type SaveDocumentInput,
-	uploadDocumentFile,
 } from "@/lib/documents"
+import { uploadDocumentFileToLibrary } from "@/lib/library/upload-document-file"
 import { requireAuth } from "@/lib/require-auth"
 import { revalidatePublicSite } from "@/lib/revalidate"
 
@@ -76,30 +76,10 @@ export async function deleteDocumentAction(id: number, systemName: string): Prom
 export async function uploadDocumentFileAction(
 	formData: FormData,
 ): Promise<ActionResult<{ file: string }>> {
-	const userId = await requireAuth()
-	if (!userId) {
-		return { success: false, error: "Unauthorized" }
+	const result = await uploadDocumentFileToLibrary(formData)
+	const systemName = formData.get("systemName")
+	if (result.success && typeof systemName === "string" && systemName) {
+		await revalidateTournamentYearPage(systemName)
 	}
-
-	const file = formData.get("file") as File | null
-	const documentId = formData.get("documentId") as string | null
-	const systemName = formData.get("systemName") as string | null
-
-	if (!file || !documentId) {
-		return { success: false, error: "File and document ID are required" }
-	}
-
-	const docId = parseInt(documentId, 10)
-	if (isNaN(docId)) {
-		return { success: false, error: "Invalid document ID" }
-	}
-
-	try {
-		const key = await uploadDocumentFile(file, docId)
-		if (systemName) await revalidateTournamentYearPage(systemName)
-		return { success: true, data: { file: key } }
-	} catch (error) {
-		console.error("Failed to upload document file:", error)
-		return { success: false, error: "Failed to upload file" }
-	}
+	return result
 }

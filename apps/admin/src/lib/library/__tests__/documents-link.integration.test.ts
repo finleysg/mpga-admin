@@ -17,11 +17,11 @@ vi.mock("../../db", async () => {
 		}),
 	}
 })
-vi.mock("../../s3", () => ({ uploadToS3: vi.fn(), deleteFromS3: vi.fn() }))
+vi.mock("../../s3", () => ({ deleteFromS3: vi.fn() }))
 
 import { LOCK_WAIT_MS, openLibraryTestDb } from "./test-db"
 import { db } from "../../db"
-import { deleteDocument, uploadDocumentFile } from "../../documents"
+import { deleteDocument } from "../../documents"
 import { deleteFromS3 } from "../../s3"
 
 describe.skipIf(!process.env.TEST_DATABASE_PORT)(
@@ -62,14 +62,6 @@ describe.skipIf(!process.env.TEST_DATABASE_PORT)(
 
 		const links = (id: number) =>
 			db.select().from(libraryPublication).where(eq(libraryPublication.documentId, id))
-
-		it("drops the library link when a file is uploaded directly", async () => {
-			const id = await publishedDocument()
-			const file = new File([new Uint8Array([1, 2, 3])], "direct.pdf", { type: "application/pdf" })
-			await uploadDocumentFile(file, id)
-			expect(await links(id)).toHaveLength(0)
-			await deleteDocument(id)
-		})
 
 		it("keeps a public file that another document still uses", async () => {
 			const first = await publishedDocument()

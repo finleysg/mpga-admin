@@ -3,7 +3,6 @@
 import { document, tournament } from "@mpga/database"
 import type { ActionResult } from "@mpga/types"
 import { eq } from "drizzle-orm"
-import { after } from "next/server"
 
 import { db } from "@/lib/db"
 import {
@@ -19,6 +18,7 @@ import {
 	setFolderRestriction,
 	type FolderAccess,
 } from "@/lib/library/admin"
+import { scheduleIndexing } from "@/lib/library/indexing"
 import {
 	getDocumentSource,
 	listPublications,
@@ -26,7 +26,6 @@ import {
 	republishLatest,
 	type Publication,
 } from "@/lib/library/publish"
-import { indexVersion } from "@/lib/library/search"
 import {
 	createFolder,
 	getDownloadUrl,
@@ -44,17 +43,6 @@ import { revalidatePublicSite } from "@/lib/revalidate"
 
 const UNAUTHORIZED = { success: false, error: "Unauthorized" } as const
 const UPLOAD_MODES: readonly UploadMode[] = ["new", "newVersion", "keepBoth"]
-
-/** Extract searchable text after the response is sent, so uploads stay quick. */
-function scheduleIndexing(versionId: number, name: string, bytes: Uint8Array) {
-	after(async () => {
-		try {
-			await indexVersion(db, versionId, name, bytes)
-		} catch (error) {
-			console.error(`Indexing ${name} for search failed:`, error)
-		}
-	})
-}
 
 function toActionResult<T>(result: LibraryResult<T>): ActionResult<T> {
 	return result.ok ? { success: true, data: result.data } : { success: false, error: result.error }

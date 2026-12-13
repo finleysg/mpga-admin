@@ -2,8 +2,7 @@ import { document, documentTag, libraryPublication } from "@mpga/database"
 import { and, eq, ne } from "drizzle-orm"
 
 import { db } from "./db"
-import { documentKey } from "./document-keys"
-import { deleteFromS3, uploadToS3 } from "./s3"
+import { deleteFromS3 } from "./s3"
 
 export interface DocumentData {
 	id: number
@@ -68,22 +67,6 @@ export async function saveDocument(data: SaveDocumentInput, userId: string): Pro
 		createdBy: userId,
 	})
 	return result[0].insertId
-}
-
-export async function uploadDocumentFile(file: File, documentId: number): Promise<string> {
-	const buffer = Buffer.from(await file.arrayBuffer())
-	// Fits document.file (VARCHAR(200)) however long the uploaded file's name is.
-	const key = documentKey(`documents/${Date.now()}-`, file.name)
-	await uploadToS3(buffer, key, file.type)
-
-	const now = new Date().toISOString().replace("T", " ").replace("Z", "")
-	await db.transaction(async (tx) => {
-		await tx.update(document).set({ file: key, lastUpdate: now }).where(eq(document.id, documentId))
-		// A directly uploaded file replaces any library snapshot this document showed.
-		await tx.delete(libraryPublication).where(eq(libraryPublication.documentId, documentId))
-	})
-
-	return key
 }
 
 export async function deleteDocument(id: number): Promise<void> {
