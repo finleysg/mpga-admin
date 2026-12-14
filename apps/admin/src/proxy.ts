@@ -18,6 +18,7 @@ export async function proxy(request: NextRequest) {
 		request.nextUrl.pathname.startsWith("/match-play-captain") ||
 		request.nextUrl.pathname.startsWith("/stripe/webhook") ||
 		request.nextUrl.pathname.startsWith("/api/messages") ||
+		request.nextUrl.pathname.startsWith("/api/match-play-signups") ||
 		request.nextUrl.pathname.startsWith("/api/captain-contacts")
 
 	if (isPublicRoute) {

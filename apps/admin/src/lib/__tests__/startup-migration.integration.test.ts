@@ -81,22 +81,25 @@ describe.skipIf(!process.env.TEST_DATABASE_PORT)("admin startup migration (MySQL
 		await run()
 		await connection.query(
 			`SET FOREIGN_KEY_CHECKS = 0;
-			 DROP TABLE ${database}.library_file_text, ${database}.library_publication,
-			   ${database}.library_file_version, ${database}.library_file,
-			   ${database}.library_folder_member, ${database}.library_folder, ${database}.library_audit;
+			 DROP TABLE ${database}.matchPlaySignupEntry, ${database}.matchPlaySignup,
+			   ${database}.matchPlaySignupOption, ${database}.matchPlaySignupSeason;
 			 SET FOREIGN_KEY_CHECKS = 1;
 			 DELETE FROM ${database}.__drizzle_migrations WHERE hash = '${latest}'`,
 		)
 		const { stdout } = await run()
 		expect(stdout.match(/Applied migration: \S+/g)).toEqual([`Applied migration: ${latest}`])
 		expect(await recorded()).toEqual(allTags)
+		expect(await tables()).toEqual(
+			expect.arrayContaining(["matchPlaySignup", "matchPlaySignupEntry"]),
+		)
 	})
 
-	it("pins the library tables' character set and collation", async () => {
+	it("pins the library and sign-up tables' character set and collation", async () => {
 		await run()
 		const [rows] = await connection.query<RowDataPacket[]>(
 			`SELECT DISTINCT table_collation AS c FROM information_schema.tables
-			 WHERE table_schema = '${database}' AND table_name LIKE 'library\\_%'`,
+			 WHERE table_schema = '${database}'
+			   AND (table_name LIKE 'library\\_%' OR table_name LIKE 'matchPlaySignup%')`,
 		)
 		expect(rows.map((r) => r.c)).toEqual(["utf8mb4_0900_ai_ci"])
 	})
@@ -104,7 +107,7 @@ describe.skipIf(!process.env.TEST_DATABASE_PORT)("admin startup migration (MySQL
 	it("recovers if a migration's DDL completed before its record was written", async () => {
 		await run()
 		await connection.query(`DELETE FROM ${database}.__drizzle_migrations WHERE hash = '${latest}'`)
-		// The library migration is CREATE TABLE IF NOT EXISTS, so it can be safely re-run.
+		// The latest migration is CREATE TABLE IF NOT EXISTS, so it can be safely re-run.
 		expect((await run()).stdout).toContain(`Applied migration: ${latest}`)
 		expect(await recorded()).toEqual(allTags)
 	})
@@ -119,6 +122,8 @@ describe.skipIf(!process.env.TEST_DATABASE_PORT)("admin startup migration (MySQL
 	})
 
 	it("still applies specific migrations with --only, and rejects unknown tags", async () => {
+		// The latest migration references tables from earlier ones (match play sign-ups -> club).
+		await run(allTags.slice(0, -1).map((tag) => `--only=${tag}`))
 		const { stdout } = await run([`--only=${latest}`])
 		expect(stdout.match(/Applied migration: \S+/g)).toEqual([`Applied migration: ${latest}`])
 		await expect(run(["--only=unknown"])).rejects.toMatchObject({ code: 1 })

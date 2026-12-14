@@ -38,7 +38,14 @@ export function contactKey(value: string): string {
 	return createHash("sha256").update(value).digest("hex")
 }
 
-export async function verifyContactToken(token: string, ip: string): Promise<boolean> {
+/** Turnstile actions the admin accepts: one per public form, set on the widget. */
+export type TurnstileAction = "contact" | "match-play-signup"
+
+export async function verifyContactToken(
+	token: string,
+	ip: string,
+	action: TurnstileAction = "contact",
+): Promise<boolean> {
 	const secret = process.env.TURNSTILE_SECRET_KEY
 	const hostnames = (process.env.TURNSTILE_HOSTNAMES ?? "mpga.net,www.mpga.net")
 		.split(",")
@@ -54,8 +61,14 @@ export async function verifyContactToken(token: string, ip: string): Promise<boo
 		})
 		if (!response.ok) return false
 		const result = await response.json()
+		// Cloudflare's test secret answers without an action. Outside production only, accept those
+		// results so the forms can be tried locally; a real secret never returns them.
+		const testKeyResult =
+			process.env.NODE_ENV !== "production" && result.metadata?.result_with_testing_key === true
 		return (
-			result.success === true && result.action === "contact" && hostnames.includes(result.hostname)
+			result.success === true &&
+			(result.action === action || (testKeyResult && result.action === undefined)) &&
+			hostnames.includes(result.hostname)
 		)
 	} catch {
 		return false

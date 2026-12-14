@@ -1,5 +1,12 @@
 import type { ContactData, DuplicateGroup } from "@/app/(dashboard)/members/contacts/actions"
 
+import {
+	normalizeEmail,
+	normalizeName,
+	phoneDigits,
+	sharesNamePart as namesOverlap,
+} from "./contact-matching"
+
 /**
  * Pure duplicate-detection algorithm using Union-Find.
  * Three matching strategies:
@@ -78,22 +85,22 @@ export function findDuplicateGroups(contacts: ContactData[]): DuplicateGroup[] {
 
 		contactById.set(c.id, c)
 
-		if (c.email?.trim()) {
-			const key = c.email.trim().toLowerCase()
+		const key = normalizeEmail(c.email)
+		if (key) {
 			if (!emailMap.has(key)) emailMap.set(key, [])
 			emailMap.get(key)!.push(c.id)
 		}
 
 		const phones = [c.primaryPhone, c.alternatePhone].filter(Boolean)
 		for (const p of phones) {
-			const digits = p!.replace(/\D/g, "")
+			const digits = phoneDigits(p)
 			if (digits) {
 				if (!phoneMap.has(digits)) phoneMap.set(digits, [])
 				phoneMap.get(digits)!.push(c.id)
 			}
 		}
 
-		const name = `${c.firstName} ${c.lastName}`.trim().toLowerCase()
+		const name = normalizeName(`${c.firstName} ${c.lastName}`)
 		if (name) {
 			if (!nameMap.has(name)) nameMap.set(name, [])
 			nameMap.get(name)!.push(c.id)
@@ -102,13 +109,7 @@ export function findDuplicateGroups(contacts: ContactData[]): DuplicateGroup[] {
 
 	// Helper: do two contacts share a first or last name?
 	function sharesNamePart(idA: number, idB: number): boolean {
-		const a = contactById.get(idA)!
-		const b = contactById.get(idB)!
-		const aFirst = a.firstName.trim().toLowerCase()
-		const bFirst = b.firstName.trim().toLowerCase()
-		const aLast = a.lastName.trim().toLowerCase()
-		const bLast = b.lastName.trim().toLowerCase()
-		return (aFirst !== "" && aFirst === bFirst) || (aLast !== "" && aLast === bLast)
+		return namesOverlap(contactById.get(idA)!, contactById.get(idB)!)
 	}
 
 	// Name matches: always union

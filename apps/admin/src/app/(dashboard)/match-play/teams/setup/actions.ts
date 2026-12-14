@@ -5,6 +5,12 @@ import type { ActionResult } from "@mpga/types"
 import { and, asc, eq, inArray } from "drizzle-orm"
 
 import { db } from "@/lib/db"
+import {
+	listUnplacedEntries,
+	placeEntry,
+	releaseEntriesForTeams,
+	type UnplacedEntry,
+} from "@/lib/match-play-signup/review"
 import { requireAuth } from "@/lib/require-auth"
 
 export interface CaptainInfo {
@@ -192,6 +198,8 @@ export async function saveGroupTeamsAction(
 			const removeIds = teamsToRemove.map((t) => t.id)
 			await db.delete(teamCaptain).where(inArray(teamCaptain.teamId, removeIds))
 			await db.delete(team).where(inArray(team.id, removeIds))
+			// Sign-up entries that became these teams go back to "accepted, not placed".
+			await releaseEntriesForTeams(db, removeIds)
 		}
 
 		// Batch update isSenior for remaining teams
@@ -274,5 +282,41 @@ export async function saveGroupTeamsAction(
 		}
 
 		return { success: false, error: "Failed to save group teams" }
+	}
+}
+
+/** Accepted sign-up entries that haven't been placed into a group yet. */
+export async function listUnplacedEntriesAction(
+	year: number,
+): Promise<ActionResult<UnplacedEntry[]>> {
+	const userId = await requireAuth()
+	if (!userId) {
+		return { success: false, error: "Unauthorized" }
+	}
+	try {
+		return { success: true, data: await listUnplacedEntries(db, year) }
+	} catch (error) {
+		console.error("Failed to load unplaced sign-up entries:", error)
+		return { success: false, error: "Failed to load sign-up entries" }
+	}
+}
+
+/** Create the team for an accepted sign-up entry in the chosen group. */
+export async function placeEntryAction(
+	entryId: number,
+	groupId: number,
+): Promise<ActionResult<{ teamId: number; groupName: string }>> {
+	const userId = await requireAuth()
+	if (!userId) {
+		return { success: false, error: "Unauthorized" }
+	}
+	try {
+		const result = await placeEntry(db, entryId, groupId)
+		return result.ok
+			? { success: true, data: result.data }
+			: { success: false, error: result.error }
+	} catch (error) {
+		console.error("Failed to place sign-up entry:", error)
+		return { success: false, error: "Failed to place the entry" }
 	}
 }

@@ -16,8 +16,9 @@ import {
 } from "@mpga/ui"
 import { useState } from "react"
 
+import { Turnstile } from "@/components/turnstile"
+
 import { submitContactForm } from "./actions"
-import { Turnstile } from "./turnstile"
 
 export function ContactForm({ siteKey }: { siteKey: string }) {
 	const [website, setWebsite] = useState("")
@@ -164,7 +165,12 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
 							/>
 						</Field>
 						{siteKey && (
-							<Turnstile siteKey={siteKey} attempt={attempt} onToken={setTurnstileToken} />
+							<Turnstile
+								siteKey={siteKey}
+								action="contact"
+								attempt={attempt}
+								onToken={setTurnstileToken}
+							/>
 						)}
 						<Button
 							type="submit"

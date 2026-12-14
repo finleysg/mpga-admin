@@ -92,12 +92,37 @@ describe("contact email boundary", () => {
 		{ success: false, "error-codes": ["timeout-or-duplicate"] },
 		{ success: true, hostname: "evil.example", action: "contact" },
 		{ success: true, hostname: "mpga.net", action: "login" },
+		// A token from the match play sign-up form can't be replayed on the contact form.
+		{ success: true, hostname: "mpga.net", action: "match-play-signup" },
 		{ success: true },
 	])("rejects failed, replayed, or mismatched verification %#", async (result) => {
 		fetchMock.mockResolvedValue(Response.json(result))
 		expect((await POST(request())).status).toBe(400)
 		expect(store).not.toHaveBeenCalled()
 		expect(send).not.toHaveBeenCalled()
+	})
+	it("accepts Cloudflare test-key results (no action) outside production only", async () => {
+		const testResult = {
+			success: true,
+			hostname: "mpga.net",
+			metadata: { result_with_testing_key: true },
+		}
+		fetchMock.mockResolvedValue(Response.json(testResult))
+		expect((await POST(request())).status).toBe(200)
+		vi.stubEnv("NODE_ENV", "production")
+		fetchMock.mockResolvedValue(Response.json(testResult))
+		expect((await POST(request())).status).toBe(400)
+	})
+	it("never lets a test-key result stand in for a different form's action", async () => {
+		fetchMock.mockResolvedValue(
+			Response.json({
+				success: true,
+				hostname: "mpga.net",
+				action: "match-play-signup",
+				metadata: { result_with_testing_key: true },
+			}),
+		)
+		expect((await POST(request())).status).toBe(400)
 	})
 	it("fails closed when verification is unavailable", async () => {
 		fetchMock.mockRejectedValue(new Error("timeout"))

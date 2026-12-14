@@ -5,6 +5,7 @@ import type { ActionResult } from "@mpga/types"
 import { asc, eq } from "drizzle-orm"
 
 import { db } from "@/lib/db"
+import { releaseEntriesForTeams } from "@/lib/match-play-signup/review"
 import { requireAuth } from "@/lib/require-auth"
 
 interface TeamInput {
@@ -172,6 +173,7 @@ export async function deleteTeamAction(id: number): Promise<ActionResult> {
 
 	try {
 		await db.delete(team).where(eq(team.id, id))
+		await releaseEntriesForTeams(db, [id])
 		return { success: true }
 	} catch (error) {
 		console.error("Failed to delete team:", error)

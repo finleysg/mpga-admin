@@ -46,6 +46,8 @@ const navGroups = [
 		title: "Match Play",
 		items: [
 			{ title: "Landing Page", url: "/match-play/landing" },
+			{ title: "Sign-ups", url: "/match-play/signups" },
+			{ title: "Sign-up Settings", url: "/match-play/signup-settings" },
 			{ title: "Teams", url: "/match-play/teams" },
 			{ title: "Results", url: "/match-play/results" },
 			{ title: "Rules", url: "/match-play/rules" },

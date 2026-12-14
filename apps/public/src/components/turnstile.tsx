@@ -26,10 +26,14 @@ declare global {
 
 export function Turnstile({
 	siteKey,
+	action,
 	attempt,
 	onToken,
 }: {
 	siteKey: string
+	/** Must match what the admin endpoint for this form expects. */
+	action: "contact" | "match-play-signup"
+	/** Change it to reset the widget for a new single-use token. */
 	attempt: number
 	onToken: (token: string) => void
 }) {
@@ -42,7 +46,7 @@ export function Turnstile({
 		const api = window.turnstile
 		const id = api.render(container.current, {
 			sitekey: siteKey,
-			action: "contact",
+			action,
 			size: "flexible",
 			callback: (token) => {
 				setFailed(false)
@@ -57,7 +61,7 @@ export function Turnstile({
 		return () => {
 			api.remove(id)
 		}
-	}, [ready, siteKey, attempt, onToken])
+	}, [ready, siteKey, action, attempt, onToken])
 
 	return (
 		<>

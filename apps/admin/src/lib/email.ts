@@ -325,3 +325,92 @@ export async function sendInvitationEmail(
 		`),
 	})
 }
+
+export interface SignupEmailEntry {
+	division: string
+	flight: string
+	captainName: string
+	possibleDuplicate: boolean
+}
+
+function signupEntryLines(entries: SignupEmailEntry[]) {
+	return entries.map(
+		(e) =>
+			`${e.division} ${e.flight}, captain ${e.captainName}${e.possibleDuplicate ? " (possible duplicate)" : ""}`,
+	)
+}
+
+/**
+ * Tells the match play committee about a new public sign-up, with a link to review it.
+ */
+export async function sendSignupNotificationEmail(args: {
+	year: number
+	clubName: string
+	submitterName: string
+	submitterEmail: string
+	entries: SignupEmailEntry[]
+}): Promise<void> {
+	const to = (process.env.MATCH_PLAY_EMAIL ?? "secretary@mpga.net")
+		.split(",")
+		.map((addr) => addr.trim())
+		.filter(Boolean)
+	if (to.length === 0) return
+	const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL ?? "http://localhost:4100"
+	const reviewLink = `${adminUrl}/match-play/signups?year=${args.year}`
+	const lines = signupEntryLines(args.entries)
+	await transporter.sendMail({
+		from: process.env.MAIL_FROM ?? "noreply@mpga.net",
+		to: to.join(", "),
+		replyTo: args.submitterEmail,
+		subject: `${args.year} Match Play Sign-Up: ${args.clubName}`,
+		text: [
+			`${args.submitterName} (${args.submitterEmail}) signed up ${args.clubName} for ${args.year} match play:`,
+			"",
+			...lines.map((l) => `- ${l}`),
+			"",
+			`Review sign-ups: ${reviewLink}`,
+		].join("\n"),
+		html: emailLayout(`
+			<h1 style="font-size: 22px; color: #333;">${args.year} Match Play Sign-Up</h1>
+			<p><strong>${escapeHtml(args.submitterName)}</strong> (${escapeHtml(args.submitterEmail)}) signed up <strong>${escapeHtml(args.clubName)}</strong>:</p>
+			<ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>
+			<p><a href="${reviewLink}" style="display: inline-block; padding: 10px 20px; background-color: #2563eb; color: #fff; text-decoration: none; border-radius: 4px;">Review sign-ups</a></p>
+		`),
+	})
+}
+
+/**
+ * Confirms to the person who submitted the public form what was received.
+ */
+export async function sendSignupConfirmationEmail(args: {
+	to: string
+	year: number
+	clubName: string
+	submitterName: string
+	entries: SignupEmailEntry[]
+}): Promise<void> {
+	const lines = args.entries.map((e) => `${e.division} ${e.flight}, captain ${e.captainName}`)
+	const replyTo = (process.env.MATCH_PLAY_EMAIL ?? "secretary@mpga.net").split(",")[0]?.trim()
+	await transporter.sendMail({
+		from: process.env.MAIL_FROM ?? "noreply@mpga.net",
+		to: args.to,
+		...(replyTo ? { replyTo } : {}),
+		subject: `We received your ${args.year} match play sign-up`,
+		text: [
+			`Hi ${args.submitterName},`,
+			"",
+			`Thanks for signing up ${args.clubName} for ${args.year} MPGA match play. We received:`,
+			"",
+			...lines.map((l) => `- ${l}`),
+			"",
+			"The match play committee will review sign-ups and confirm teams and groups after entries close. Reply to this email if anything needs to change.",
+		].join("\n"),
+		html: emailLayout(`
+			<h1 style="font-size: 22px; color: #333;">We received your sign-up</h1>
+			<p>Hi ${escapeHtml(args.submitterName)},</p>
+			<p>Thanks for signing up <strong>${escapeHtml(args.clubName)}</strong> for ${args.year} MPGA match play. We received:</p>
+			<ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>
+			<p>The match play committee will review sign-ups and confirm teams and groups after entries close. Reply to this email if anything needs to change.</p>
+		`),
+	})
+}

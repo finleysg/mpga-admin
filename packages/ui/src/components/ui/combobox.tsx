@@ -22,6 +22,8 @@ interface ComboboxProps {
 	searchPlaceholder?: string
 	emptyMessage?: string
 	className?: string
+	/** For a <label htmlFor> pointing at the trigger. */
+	id?: string
 }
 
 function Combobox({
@@ -32,6 +34,7 @@ function Combobox({
 	searchPlaceholder = "Search...",
 	emptyMessage = "No results found.",
 	className,
+	id,
 }: ComboboxProps) {
 	const [open, setOpen] = React.useState(false)
 
@@ -41,6 +44,7 @@ function Combobox({
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger asChild>
 				<button
+					id={id}
 					type="button"
 					role="combobox"
 					aria-expanded={open}

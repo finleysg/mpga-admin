@@ -18,7 +18,14 @@ import { Fragment, useEffect } from "react"
 import { AppSidebar } from "@/components/app-sidebar"
 import { dashboardRedirect } from "@/lib/roles"
 
+// Segments whose words don't title-case into the right label.
+const SEGMENT_LABELS: Record<string, string> = {
+	signups: "Sign-ups",
+	"signup-settings": "Sign-up Settings",
+}
+
 function formatSegment(segment: string) {
+	if (SEGMENT_LABELS[segment]) return SEGMENT_LABELS[segment]
 	return segment
 		.split("-")
 		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))

@@ -8,7 +8,7 @@ const { submit, tokenCallback, mounts } = vi.hoisted(() => ({
 	mounts: { attempts: [] as number[] },
 }))
 vi.mock("../actions", () => ({ submitContactForm: submit }))
-vi.mock("../turnstile", () => ({
+vi.mock("@/components/turnstile", () => ({
 	Turnstile: ({ onToken, attempt }: { onToken: (token: string) => void; attempt: number }) => {
 		tokenCallback.current = onToken
 		mounts.attempts.push(attempt)

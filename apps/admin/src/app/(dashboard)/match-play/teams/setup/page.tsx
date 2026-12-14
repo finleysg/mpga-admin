@@ -19,6 +19,7 @@ import { useYearSearchParam } from "@/hooks/use-table-search-params"
 import { type ClubOption, listClubOptionsAction } from "../actions"
 import { type GroupWithTeams, getGroupTeamsAction } from "./actions"
 import { GroupCard } from "./group-card"
+import { UnplacedEntries } from "./unplaced-entries"
 
 const currentYear = new Date().getFullYear()
 const yearOptions = Array.from({ length: 7 }, (_, i) => currentYear - 5 + i)
@@ -109,6 +110,7 @@ export default function TeamSetupPage() {
 				</div>
 			) : (
 				<div className="space-y-4">
+					<UnplacedEntries year={year} groups={groups} onPlaced={handleSaved} />
 					<p className="text-sm font-medium">
 						Create your groups for the {year} season if you haven&apos;t already, then use this page
 						to populate each group with teams. The captains from {year - 1} will automatically be
