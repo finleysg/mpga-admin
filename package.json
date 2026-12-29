@@ -41,7 +41,7 @@
 		"husky": "^9.1.7",
 		"jsdom": "^31.1.0",
 		"lint-staged": "^17.6.0",
-		"mysql2": "^3.25.0",
+		"mysql2": "~3.25.0",
 		"prettier": "^3.5.0",
 		"react": "^19.2.3",
 		"react-dom": "^19.2.3",
@@ -85,7 +85,8 @@
 			"zod@4": "4.6.7",
 			"postcss-selector-parser@6": "6.1.5",
 			"esbuild@0.27": "0.28.2",
-			"hast-util-raw@9": "9.2.2"
+			"hast-util-raw@9": "9.2.2",
+			"mysql2@3": "3.25.0"
 		}
 	},
 	"packageManager": "pnpm@10.34.9",
