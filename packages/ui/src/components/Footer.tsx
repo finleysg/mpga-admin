@@ -77,7 +77,15 @@ export function Footer() {
 
 				{/* Copyright */}
 				<div className="mt-8 border-t border-primary-700 pt-8 text-center text-sm text-primary-200">
-					&copy; {new Date().getFullYear()} Zoomdoggy Design
+					&copy; {new Date().getFullYear()}{" "}
+					<a
+						href="https://zoomdoggy.com"
+						target="_blank"
+						rel="noopener noreferrer"
+						className="underline underline-offset-2 transition-colors hover:text-white"
+					>
+						Zoomdoggy Design
+					</a>
 				</div>
 			</div>
 		</footer>
