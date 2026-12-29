@@ -1,4 +1,4 @@
-FROM node:24.24.0-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS base
+FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
 
 FROM base AS builder
 WORKDIR /app
@@ -36,6 +36,8 @@ RUN if [ -n "$POSTHOG_PERSONAL_API_KEY" ]; then \
 RUN find ./apps/public/.next/static -type f -name '*.map' -delete
 
 FROM base AS runner
+# Pick up Alpine security fixes published after the pinned base image was built.
+RUN apk upgrade --no-cache
 # The standalone server needs Node only. Do not ship package managers and their dependency trees.
 RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* && \
     rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
